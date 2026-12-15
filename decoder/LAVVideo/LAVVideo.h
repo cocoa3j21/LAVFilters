@@ -291,6 +291,7 @@ class __declspec(uuid("EE30215D-164F-4A92-A4EB-9D4C13390F9F")) CLAVVideo
     BOOL m_bForceInputAR = FALSE;
     BOOL m_bSendMediaType = FALSE;
     BOOL m_bFlushing = FALSE;
+    BOOL m_bFlushed = FALSE;
     BOOL m_bForceFormatNegotiation = FALSE;
 
     HRESULT m_hrDeliver = S_OK;
