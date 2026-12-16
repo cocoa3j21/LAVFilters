@@ -1,7 +1,5 @@
 ; LAV Filters Inno Setup script
 
-#include <idp.iss>
-
 ; Include version info
 #define ISPP_INCLUDED
 #include "common\includes\version.h"
@@ -33,7 +31,7 @@ OutputBaseFilename        = LAVFilters-{#=LAV_VERSION_STRING}
 OutputDir                 = .
 Compression               = lzma2/ultra64
 SolidCompression          = yes
-MinVersion                = 0,6.0
+MinVersion                = 0,6.1
 PrivilegesRequired        = admin
 CreateAppDir              = yes
 DefaultDirName            = {pf}\LAV Filters
@@ -65,7 +63,6 @@ Name: lavaudio32;    Description: LAV Audio (x86);    Types: default full custom
 Name: lavaudio64;    Description: LAV Audio (x64);    Types: default full custom; Check: IsWin64;
 Name: lavvideo32;    Description: LAV Video (x86);    Types: default full custom;
 Name: lavvideo64;    Description: LAV Video (x64);    Types: default full custom; Check: IsWin64;
-Name: mvc3d;         Description: H.264 MVC 3D Decoder (extra download); Types: full; ExtraDiskSpaceRequired: 41242624;
 
 [Tasks]
 Name: icons;          Description: "Create Start Menu Shortcuts";
@@ -102,7 +99,13 @@ Source: COPYING;                       DestDir: {app};     Flags: ignoreversion 
 Source: README.md;                     DestDir: {app};     Flags: ignoreversion restartreplace uninsrestartdelete
 Source: CHANGELOG.txt;                 DestDir: {app};     Flags: ignoreversion restartreplace uninsrestartdelete
 
-Source: thirdparty\contrib\7za.exe;    DestDir: {tmp};     Flags: dontcopy
+; tvtest-seek-fix: bundle the same extras as the release zips
+Source: bin_Win32\README-tvtest-seek-fix.txt; DestDir: {app};     Flags: ignoreversion restartreplace uninsrestartdelete
+Source: bin_Win32\LICENSE;                    DestDir: {app};     Flags: ignoreversion restartreplace uninsrestartdelete
+Source: bin_Win32\install.cmd;                DestDir: {app}\x86; Flags: 32bit ignoreversion restartreplace uninsrestartdelete; Components: lavsplitter32 lavaudio32 lavvideo32
+Source: bin_Win32\uninstall.cmd;              DestDir: {app}\x86; Flags: 32bit ignoreversion restartreplace uninsrestartdelete; Components: lavsplitter32 lavaudio32 lavvideo32
+Source: bin_x64\install.cmd;                  DestDir: {app}\x64; Flags: 64bit ignoreversion restartreplace uninsrestartdelete; Components: lavsplitter64 lavaudio64 lavvideo64
+Source: bin_x64\uninstall.cmd;                DestDir: {app}\x64; Flags: 64bit ignoreversion restartreplace uninsrestartdelete; Components: lavsplitter64 lavaudio64 lavvideo64
 
 [UninstallDelete]
 Type: files; Name: {app}\x86\libmfxsw32.dll
@@ -404,33 +407,9 @@ begin
   RegDeleteKeyIncludingSubkeys(HKCU, 'Software\LAV');
 end;
 
-procedure DoUnzip(source: String; targetdir: String);
-var
-    unzipTool: String;
-    ReturnCode: Integer;
-begin
-    // source contains tmp constant, so resolve it to path name
-    source := ExpandConstant(source);
-
-    unzipTool := ExpandConstant('{tmp}\7za.exe');
-
-    if not FileExists(unzipTool)
-    then MsgBox('UnzipTool not found: ' + unzipTool, mbError, MB_OK)
-    else if not FileExists(source)
-    then MsgBox('File was not found while trying to unzip: ' + source, mbError, MB_OK)
-    else begin
-         if Exec(unzipTool, ' x "' + source + '" -o"' + targetdir + '" -y',
-                 '', SW_HIDE, ewWaitUntilTerminated, ReturnCode) = false
-         then begin
-             MsgBox('Unzip failed:' + source, mbError, MB_OK)
-         end;
-    end;
-end;
-
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   i: Integer;
-  targetPath : String;
 begin
   if (CurStep = ssPostInstall) then begin
     if IsTaskSelected('reset_settings') then
@@ -449,34 +428,6 @@ begin
             end;
             RegWriteDWordValue(HKCU, LavSplitterFormatsReg, SplitterFormats[i].id, Ord(SplitterPage.Values[i]));
           end;
-      end;
-
-      if IsComponentSelected('mvc3d') then
-      begin
-        ExtractTemporaryFile('7za.exe');
-        targetPath := ExpandConstant('{tmp}\');
-        if IsComponentSelected('lavvideo32') then
-          DoUnzip(targetPath + 'libmfxsw32-v3.7z', ExpandConstant('{app}\x86'));
-        if IsComponentSelected('lavvideo64') then
-          DoUnzip(targetPath + 'libmfxsw64-v3.7z', ExpandConstant('{app}\x64'));
-      end;
-  end;
-end;
-
-procedure CurPageChanged(CurPageID: Integer);
-begin
-    if CurPageID = wpReady then
-    begin
-      // User can navigate to 'Ready to install' page several times, so we
-      // need to clear file list to ensure that only needed files are added.
-      idpClearFiles;
-
-      if IsComponentSelected('mvc3d') then
-      begin
-        if IsComponentSelected('lavvideo32') then
-          idpAddFile('https://files.1f0.de/lavf/plugins/libmfxsw32-v3.7z', ExpandConstant('{tmp}\libmfxsw32-v3.7z'));
-        if IsComponentSelected('lavvideo64') then
-          idpAddFile('https://files.1f0.de/lavf/plugins/libmfxsw64-v3.7z', ExpandConstant('{tmp}\libmfxsw64-v3.7z'));
       end;
   end;
 end;
@@ -540,6 +491,4 @@ begin
   WizardForm.SelectTasksLabel.Hide;
   WizardForm.TasksList.Top    := 0;
   WizardForm.TasksList.Height := PageFromID(wpSelectTasks).SurfaceHeight;
-
-  idpDownloadAfter(wpReady);
 end;

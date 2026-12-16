@@ -143,10 +143,56 @@ jobs:
             git commit -m "chore: bump upstream tag to ${{ needs.check-upstream.outputs.latest_tag }}"
             git push origin HEAD:tvtest-seek-fix
           fi
+  installer:
+    name: Build installer (exe)
+    needs: [build]
+    if: ${{ needs.build.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate version_rev.h
+        shell: cmd
+        run: |
+          call common\genversion.bat
+          if not exist common\includes\version_rev.h exit /b 1
+          type common\includes\version_rev.h
+      - name: Download built LAVVideo.ax artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Prepare package files
+        shell: pwsh
+        run: |
+          $label = "${{ github.event.inputs.release_tag || github.ref_name }}"
+          & ./.github/scripts/prepare-pkg.ps1 -Repo "${{ github.repository }}" -Label $label
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found" }
+          Write-Host "ISCC: $iscc"
+          $outDir = Join-Path (Get-Location).Path 'dist'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          & $iscc "/O$outDir" "/FLAVFilters-0.83-tvtest-seek-fix" "LAVFilters.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Join-Path $outDir 'LAVFilters-0.83-tvtest-seek-fix.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw "Installer not found: $exe" }
+          Get-Item -LiteralPath $exe | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LAVFilters-0.83-tvtest-seek-fix-exe
+          path: dist/LAVFilters-0.83-tvtest-seek-fix.exe
+          if-no-files-found: error
   release:
     name: Package and Release
-    needs: [check-upstream, build]
-    if: ${{ needs.build.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
+    needs: [check-upstream, build, installer]
+    if: ${{ needs.build.result == 'success' && needs.installer.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -200,6 +246,8 @@ jobs:
           Ref / Tag: ${tag_label}
           Source (fork): https://github.com/${{ github.repository }}
 
+          Version note: The installer and LAVVideo.ax report 0.83.0 because CI builds from a shallow clone without tags (LAV_VERSION_BUILD = 0).
+
           Changes:
           - Applied tvtest-seek-fix patch (aab883b equivalent in LAVVideo.cpp/.h).
           - Only LAVVideo.ax is built by CI from the patched source.
@@ -209,6 +257,9 @@ jobs:
           - Experimental build (use at your own risk / 自己責任でご利用ください).
           - Binaries are UNSIGNED (no Authenticode code signature).
           - Licensed under GNU GPL v2 (see LICENSE).
+
+          BFRC 併用時: インストーラ実行後は BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
+          再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
 
           Install / Uninstall:
           - 管理者として install.cmd を実行してください (Run install.cmd as Administrator).
@@ -254,6 +305,26 @@ jobs:
             (cd "pkg/${arch}" && zip -rq "../../release-zips/LAVFilters-0.83-tvtest-seek-fix-${arch}.zip" .)
           done
           ls -lh release-zips
+      - name: Stage and verify release assets
+        run: |
+          set -euo pipefail
+          exe="artifacts/LAVFilters-0.83-tvtest-seek-fix-exe/LAVFilters-0.83-tvtest-seek-fix.exe"
+          if [ ! -f "$exe" ]; then
+            echo "Missing built installer: $exe"
+            exit 1
+          fi
+          cp -f "$exe" "release-zips/LAVFilters-0.83-tvtest-seek-fix.exe"
+          for f in \
+            "release-zips/LAVFilters-0.83-tvtest-seek-fix-x86.zip" \
+            "release-zips/LAVFilters-0.83-tvtest-seek-fix-x64.zip" \
+            "release-zips/LAVFilters-0.83-tvtest-seek-fix.exe"
+          do
+            if [ ! -s "$f" ]; then
+              echo "Missing release asset: $f"
+              exit 1
+            fi
+          done
+          ls -lh release-zips
       - name: Upload packaged release zips (dry-run & verification)
         uses: actions/upload-artifact@v4
         with:
@@ -280,7 +351,11 @@ jobs:
             - Binaries are UNSIGNED (no Authenticode code signature).
             - Licensed under GNU GPL v2 (see LICENSE).
 
-            Contents: x86 / x64 zip (14 files each)
+            BFRC 併用時: インストーラ実行後は BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
+            再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
+
+            Contents: x86 / x64 zip (16 files each: 12 runtime files + LICENSE + README-tvtest-seek-fix.txt + install.cmd + uninstall.cmd) + Inno Setup installer (exe)
           files: |
             release-zips/LAVFilters-0.83-tvtest-seek-fix-x86.zip
             release-zips/LAVFilters-0.83-tvtest-seek-fix-x64.zip
+            release-zips/LAVFilters-0.83-tvtest-seek-fix.exe
