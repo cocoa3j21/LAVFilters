@@ -209,6 +209,46 @@ jobs:
           - Experimental build (use at your own risk / 自己責任でご利用ください).
           - Binaries are UNSIGNED (no Authenticode code signature).
           - Licensed under GNU GPL v2 (see LICENSE).
+
+          Install / Uninstall:
+          - 管理者として install.cmd を実行してください (Run install.cmd as Administrator).
+          - アンインストールは uninstall.cmd を管理者として実行してください (Run uninstall.cmd as Administrator).
+          EOF
+
+            if [ "$arch" = "x64" ]; then
+              reg_cmd="regsvr32.exe"
+            else
+              reg_cmd='%WINDIR%\SysWOW64\regsvr32.exe'
+            fi
+
+            cat <<EOF | sed 's/$/\r/' > "pkg/${arch}/install.cmd"
+          @echo off
+          setlocal
+          for %%F in (LAVSplitter.ax LAVAudio.ax LAVVideo.ax) do (
+            "${reg_cmd}" /s "%~dp0%%F"
+            if errorlevel 1 (
+              echo Failed to register %%F. Please run as Administrator.
+              pause
+              exit /b 1
+            )
+          )
+          echo Registered LAV Filters (${arch}).
+          pause
+          EOF
+
+            cat <<EOF | sed 's/$/\r/' > "pkg/${arch}/uninstall.cmd"
+          @echo off
+          setlocal
+          for %%F in (LAVVideo.ax LAVAudio.ax LAVSplitter.ax) do (
+            "${reg_cmd}" /u /s "%~dp0%%F"
+            if errorlevel 1 (
+              echo Failed to unregister %%F. Please run as Administrator.
+              pause
+              exit /b 1
+            )
+          )
+          echo Unregistered LAV Filters (${arch}).
+          pause
           EOF
 
             (cd "pkg/${arch}" && zip -rq "../../release-zips/LAVFilters-0.83-tvtest-seek-fix-${arch}.zip" .)
