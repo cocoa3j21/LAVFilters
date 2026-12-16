@@ -54,8 +54,12 @@ jobs:
         shell: msys2 {0}
         run: |
           if [ ! -f ffmpeg/libavutil/avconfig.h ]; then
-            echo "ffmpeg/libavutil/avconfig.h not found"
-            exit 1
+            src=$(find . -name "avconfig.h" ! -path "./ffmpeg/libavutil/avconfig.h" -print -quit)
+            if [ -z "$src" ]; then
+              echo "avconfig.h not found"
+              exit 1
+            fi
+            cp -f "$src" ffmpeg/libavutil/avconfig.h
           fi
           ls -l ffmpeg/libavutil/avconfig.h
       - uses: ilammy/msvc-dev-cmd@v1
