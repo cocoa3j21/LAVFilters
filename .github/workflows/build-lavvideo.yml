@@ -1,0 +1,53 @@
+name: Build LAVVideo
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    name: Build LAVVideo (${{ matrix.arch }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86
+            msys2_system: MINGW32
+            mingw_pkg_prefix: mingw-w64-i686
+            vs_arch: x86
+            msbuild_platform: Win32
+          - arch: x64
+            msys2_system: MINGW64
+            mingw_pkg_prefix: mingw-w64-x86_64
+            vs_arch: amd64
+            msbuild_platform: x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msys2_system }}
+          update: true
+          install: >-
+            make diffutils pkg-config nasm yasm
+            ${{ matrix.mingw_pkg_prefix }}-toolchain
+      - name: Build FFmpeg
+        shell: msys2 {0}
+        run: ./build_ffmpeg.sh ${{ matrix.arch }}
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.vs_arch }}
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build LAVVideo.ax
+        run: msbuild LAVFilters.sln /t:LAVVideo /p:Configuration=Release /p:Platform=${{ matrix.msbuild_platform }} /m
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist/${{ matrix.arch }}" | Out-Null
+          $ax = Get-ChildItem -Recurse -Filter LAVVideo.ax | Select-Object -First 1
+          if (-not $ax) { throw "not found" }
+          Copy-Item $ax.FullName "dist/${{ matrix.arch }}/LAVVideo.ax"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LAVVideo-${{ matrix.arch }}
+          path: dist/${{ matrix.arch }}/LAVVideo.ax
+          if-no-files-found: error
