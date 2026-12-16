@@ -67,6 +67,8 @@ jobs:
           arch: ${{ matrix.vs_arch }}
       - uses: microsoft/setup-msbuild@v2
       - name: Build LAVVideo.ax
+        env:
+          _LINK_: ${{ matrix.arch == 'x86' && '/SAFESEH:NO' || '' }}
         run: msbuild LAVFilters.sln /t:LAVVideo /p:Configuration=Release /p:Platform=${{ matrix.msbuild_platform }} /m
       - name: Collect
         shell: pwsh
