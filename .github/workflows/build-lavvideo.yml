@@ -47,6 +47,16 @@ jobs:
       - name: Build FFmpeg
         shell: msys2 {0}
         run: ./build_ffmpeg.sh ${{ matrix.arch }}
+      - name: Ensure avconfig.h
+        shell: msys2 {0}
+        run: |
+          src=$(find . -name "avconfig.h" ! -path "./ffmpeg/libavutil/avconfig.h" -print -quit)
+          if [ -z "$src" ]; then
+            echo "avconfig.h not found"
+            exit 1
+          fi
+          cp -f "$src" ffmpeg/libavutil/avconfig.h
+          ls -l ffmpeg/libavutil/avconfig.h
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: ${{ matrix.vs_arch }}
