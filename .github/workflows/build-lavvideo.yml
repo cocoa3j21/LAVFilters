@@ -224,6 +224,12 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          body: |
+            Experimental build for TVTest seek fix.
+            - Modified file: LAVVideo.ax only (all other 11 files are official 0.83)
+            - UNSIGNED binaries (no Authenticode signature)
+            - Use at your own risk / 自己責任でご利用ください
+            - Source: https://github.com/${{ github.repository }} (GPL v2)
           files: |
             release-zips/LAVFilters-0.83-tvtest-seek-fix-x86.zip
             release-zips/LAVFilters-0.83-tvtest-seek-fix-x64.zip
