@@ -1,6 +1,15 @@
 name: Build LAVVideo
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag name for dry-run (optional)'
+        required: false
+        default: ''
+        type: string
+  push:
+    tags:
+      - 'v*'
   schedule:
     - cron: '0 3 * * 1'
 permissions:
@@ -35,7 +44,7 @@ jobs:
           echo "latest_tag=$latest_tag" >> "$GITHUB_OUTPUT"
   build:
     needs: check-upstream
-    if: github.event_name == 'workflow_dispatch' || needs.check-upstream.outputs.changed == 'true'
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || needs.check-upstream.outputs.changed == 'true'
     name: Build LAVVideo (${{ matrix.arch }})
     runs-on: windows-latest
     strategy:
@@ -134,3 +143,86 @@ jobs:
             git commit -m "chore: bump upstream tag to ${{ needs.check-upstream.outputs.latest_tag }}"
             git push origin HEAD:tvtest-seek-fix
           fi
+  release:
+    name: Package and Release
+    needs: [check-upstream, build]
+    if: ${{ needs.build.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download built LAVVideo.ax artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Package release zips
+        run: |
+          set -euo pipefail
+          mkdir -p release-zips
+          tag_label="${{ github.event.inputs.release_tag || github.ref_name }}"
+          for arch in x86 x64; do
+            mkdir -p "official/${arch}" "pkg/${arch}"
+            curl -fsSL -o "official/${arch}.zip" "https://github.com/Nevcairiel/LAVFilters/releases/download/0.83/LAVFilters-0.83-${arch}.zip"
+            unzip -q "official/${arch}.zip" -d "official/${arch}"
+
+            for f in \
+              LAVAudio.ax \
+              LAVSplitter.ax \
+              avcodec-lav-63.dll \
+              avfilter-lav-12.dll \
+              avformat-lav-63.dll \
+              avutil-lav-61.dll \
+              swresample-lav-7.dll \
+              swscale-lav-10.dll \
+              libbluray.dll \
+              IntelQuickSyncDecoder.dll \
+              LAVFilters.Dependencies.manifest
+            do
+              found=$(find "official/${arch}" -type f -name "$f" | head -n 1)
+              if [ -z "$found" ]; then
+                echo "Missing official file: $f ($arch)"
+                exit 1
+              fi
+              cp -f "$found" "pkg/${arch}/$f"
+            done
+
+            if [ ! -f "artifacts/LAVVideo-${arch}/LAVVideo.ax" ]; then
+              echo "Missing built LAVVideo.ax ($arch)"
+              exit 1
+            fi
+            cp -f "artifacts/LAVVideo-${arch}/LAVVideo.ax" "pkg/${arch}/LAVVideo.ax"
+            cp -f COPYING "pkg/${arch}/LICENSE"
+
+            cat > "pkg/${arch}/README-tvtest-seek-fix.txt" <<EOF
+          LAVFilters 0.83 (tvtest-seek-fix) - ${arch}
+          ===========================================
+
+          Base: Nevcairiel/LAVFilters 0.83 (FFmpeg submodule 599d3a14)
+          Ref / Tag: ${tag_label}
+          Source (fork): https://github.com/${{ github.repository }}
+
+          Changes:
+          - Applied tvtest-seek-fix patch (aab883b equivalent in LAVVideo.cpp/.h).
+          - Only LAVVideo.ax is built by CI from the patched source.
+          - The other 11 runtime files are taken unmodified from official LAVFilters 0.83 (${arch}).
+
+          Notice:
+          - Binaries are UNSIGNED (no Authenticode code signature).
+          - Licensed under GNU GPL v2 (see LICENSE).
+          EOF
+
+            (cd "pkg/${arch}" && zip -rq "../../release-zips/LAVFilters-0.83-tvtest-seek-fix-${arch}.zip" .)
+          done
+          ls -lh release-zips
+      - name: Upload packaged release zips (dry-run & verification)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAVFilters-0.83-tvtest-seek-fix-zips
+          path: release-zips/*.zip
+          if-no-files-found: error
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-zips/LAVFilters-0.83-tvtest-seek-fix-x86.zip
+            release-zips/LAVFilters-0.83-tvtest-seek-fix-x64.zip
