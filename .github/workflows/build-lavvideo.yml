@@ -30,6 +30,20 @@ jobs:
           install: >-
             make diffutils pkg-config nasm yasm
             ${{ matrix.mingw_pkg_prefix }}-toolchain
+            ${{ matrix.mingw_pkg_prefix }}-binutils
+      - name: Create x64 mingw-w64 tool aliases
+        if: matrix.arch == 'x64'
+        shell: msys2 {0}
+        run: |
+          cd /mingw64/bin
+          for tool in ar ranlib gcc g++ nm objdump strip windres dlltool; do
+            if [ -e "${tool}.exe" ] && [ ! -e "x86_64-w64-mingw32-${tool}.exe" ]; then
+              ln -s "${tool}.exe" "x86_64-w64-mingw32-${tool}.exe"
+            elif [ -e "${tool}" ] && [ ! -e "x86_64-w64-mingw32-${tool}" ]; then
+              ln -s "${tool}" "x86_64-w64-mingw32-${tool}"
+            fi
+          done
+          x86_64-w64-mingw32-ar --version
       - name: Build FFmpeg
         shell: msys2 {0}
         run: ./build_ffmpeg.sh ${{ matrix.arch }}
