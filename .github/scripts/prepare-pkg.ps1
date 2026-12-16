@@ -78,6 +78,9 @@ Notice:
 - Binaries are UNSIGNED (no Authenticode code signature).
 - Licensed under GNU GPL v2 (see LICENSE).
 
+BFRC 併用時: インストーラ実行後は BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
+再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
+
 Install / Uninstall:
 - 管理者として install.cmd を実行してください (Run install.cmd as Administrator).
 - アンインストールは uninstall.cmd を管理者として実行してください (Run uninstall.cmd as Administrator).

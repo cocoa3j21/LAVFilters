@@ -160,7 +160,7 @@ jobs:
           $label = "${{ github.event.inputs.release_tag || github.ref_name }}"
           & ./.github/scripts/prepare-pkg.ps1 -Repo "${{ github.repository }}" -Label $label
       - name: Install Inno Setup
-        run: choco install innosetup --version=6.7.3 -y --no-progress
+        run: choco install innosetup -y --no-progress
       - name: Build installer
         shell: pwsh
         run: |
@@ -170,6 +170,7 @@ jobs:
             "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
           ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $iscc) { throw "ISCC.exe not found" }
+          Write-Host "ISCC: $iscc"
           $outDir = Join-Path (Get-Location).Path 'dist'
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
           & $iscc "/O$outDir" "/FLAVFilters-0.83-tvtest-seek-fix" "LAVFilters.iss"
@@ -248,6 +249,9 @@ jobs:
           - Experimental build (use at your own risk / 自己責任でご利用ください).
           - Binaries are UNSIGNED (no Authenticode code signature).
           - Licensed under GNU GPL v2 (see LICENSE).
+
+          BFRC 併用時: インストーラ実行後は BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
+          再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
 
           Install / Uninstall:
           - 管理者として install.cmd を実行してください (Run install.cmd as Administrator).
@@ -338,6 +342,9 @@ jobs:
             - Experimental build (use at your own risk / 自己責任でご利用ください).
             - Binaries are UNSIGNED (no Authenticode code signature).
             - Licensed under GNU GPL v2 (see LICENSE).
+
+            BFRC 併用時: インストーラ実行後は BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
+            再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
 
             Contents: x86 / x64 zip (16 files each: 12 runtime files + LICENSE + README-tvtest-seek-fix.txt + install.cmd + uninstall.cmd) + Inno Setup installer (exe)
           files: |
