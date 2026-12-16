@@ -1,8 +1,41 @@
 name: Build LAVVideo
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
+permissions:
+  contents: write
 jobs:
+  check-upstream:
+    name: Check upstream tag
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      latest_tag: ${{ steps.check.outputs.latest_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'tvtest-seek-fix' || github.ref_name }}
+      - name: Compare upstream tag
+        id: check
+        run: |
+          latest_tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/Nevcairiel/LAVFilters.git | head -n 1 | sed 's|.*refs/tags/||')
+          if [ -z "$latest_tag" ]; then
+            echo "Failed to fetch upstream tag"
+            exit 1
+          fi
+          current_tag=$(tr -d '[:space:]' < .upstream-tag 2>/dev/null || true)
+          echo "current_tag=$current_tag"
+          echo "latest_tag=$latest_tag"
+          if [ "$latest_tag" != "$current_tag" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "latest_tag=$latest_tag" >> "$GITHUB_OUTPUT"
   build:
+    needs: check-upstream
+    if: github.event_name == 'workflow_dispatch' || needs.check-upstream.outputs.changed == 'true'
     name: Build LAVVideo (${{ matrix.arch }})
     runs-on: windows-latest
     strategy:
@@ -82,3 +115,22 @@ jobs:
           name: LAVVideo-${{ matrix.arch }}
           path: dist/${{ matrix.arch }}/LAVVideo.ax
           if-no-files-found: error
+  update-upstream-tag:
+    name: Update .upstream-tag
+    needs: [check-upstream, build]
+    if: ${{ needs.check-upstream.outputs.changed == 'true' && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'tvtest-seek-fix' || github.ref_name }}
+      - name: Update .upstream-tag and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '%s\n' "${{ needs.check-upstream.outputs.latest_tag }}" > .upstream-tag
+          git add .upstream-tag
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: bump upstream tag to ${{ needs.check-upstream.outputs.latest_tag }}"
+            git push origin HEAD:tvtest-seek-fix
+          fi
