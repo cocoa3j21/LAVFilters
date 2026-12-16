@@ -68,6 +68,8 @@ Base: Nevcairiel/LAVFilters 0.83 (FFmpeg submodule 599d3a14)
 Ref / Tag: $Label
 Source (fork): https://github.com/$Repo
 
+Version note: The installer and LAVVideo.ax report 0.83.0 because CI builds from a shallow clone without tags (LAV_VERSION_BUILD = 0).
+
 Changes:
 - Applied tvtest-seek-fix patch (aab883b equivalent in LAVVideo.cpp/.h).
 - Only LAVVideo.ax is built by CI from the patched source.
