@@ -225,11 +225,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           body: |
-            Experimental build for TVTest seek fix.
-            - Modified file: LAVVideo.ax only (all other 11 files are official 0.83)
-            - UNSIGNED binaries (no Authenticode signature)
-            - Use at your own risk / 自己責任でご利用ください
-            - Source: https://github.com/${{ github.repository }} (GPL v2)
+            LAVFilters 0.83 (tvtest-seek-fix)
+
+            Base: Nevcairiel/LAVFilters 0.83 (FFmpeg submodule 599d3a14)
+            Source (fork): https://github.com/${{ github.repository }}
+
+            Changes:
+            - Applied tvtest-seek-fix patch (aab883b equivalent in LAVVideo.cpp/.h).
+            - Only LAVVideo.ax is built by CI from the patched source.
+            - The other 11 runtime files are taken unmodified from official LAVFilters 0.83.
+
+            Notice:
+            - Experimental build (use at your own risk / 自己責任でご利用ください).
+            - Binaries are UNSIGNED (no Authenticode code signature).
+            - Licensed under GNU GPL v2 (see LICENSE).
+
+            Contents: x86 / x64 zip (14 files each)
           files: |
             release-zips/LAVFilters-0.83-tvtest-seek-fix-x86.zip
             release-zips/LAVFilters-0.83-tvtest-seek-fix-x64.zip
