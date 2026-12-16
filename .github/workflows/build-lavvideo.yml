@@ -258,6 +258,9 @@ jobs:
           - Binaries are UNSIGNED (no Authenticode code signature).
           - Licensed under GNU GPL v2 (see LICENSE).
 
+          Recommended: DXVA2 copy-back + YADIF software deinterlacing (SWDeintMode=YADIF).
+          DXVA2 native may disable software deinterlacing and break BFRC behavior.
+
           BFRC 併用時: インストーラ実行後は BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
           再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
 
@@ -350,6 +353,9 @@ jobs:
             - Experimental build (use at your own risk / 自己責任でご利用ください).
             - Binaries are UNSIGNED (no Authenticode code signature).
             - Licensed under GNU GPL v2 (see LICENSE).
+
+            Recommended: DXVA2 copy-back + YADIF software deinterlacing (SWDeintMode=YADIF).
+            DXVA2 native may disable software deinterlacing and break BFRC behavior.
 
             BFRC 併用時: インストーラ実行後は BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
             再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
