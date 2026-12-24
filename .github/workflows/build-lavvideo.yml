@@ -70,7 +70,7 @@ jobs:
           msystem: ${{ matrix.msys2_system }}
           update: true
           install: >-
-            make diffutils pkg-config nasm yasm
+            make diffutils pkg-config nasm
             ${{ matrix.mingw_pkg_prefix }}-toolchain
             ${{ matrix.mingw_pkg_prefix }}-binutils
             ${{ matrix.mingw_pkg_prefix }}-bzip2
