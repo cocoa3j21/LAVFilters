@@ -253,19 +253,28 @@ jobs:
           - Only LAVVideo.ax is built by CI from the patched source.
           - The other 11 runtime files are taken unmodified from official LAVFilters 0.83 (${arch}).
 
+          Quick start:
+          - Installer (exe): 管理者として実行してインストールし、TVTest で "LAV Video Decoder" を選ぶだけです。
+            初回インストール時に推奨既定値（DXVA2 copy-back + YADIF ソフトウェアデインターレース）を書き込みます。
+            既存の LAV 設定は上書きしません。
+          - Zip: 管理者として install.cmd を実行し、TVTest で "LAV Video Decoder" を選びます。
+            zip では設定を書き込まないため、推奨設定にする場合は LAV Video Configuration で
+            Hardware Acceleration = DXVA2 copy-back、Software Deinterlacing = YADIF を選んでください。
+
+          Optional (BFRC):
+          - BFRC は任意です。使う場合のみ、インストーラ実行後に BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
+            再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
+
+          Advanced:
+          - DXVA2 native は GPU サーフェス上のソフトウェアデインターレースを無効化します。
+            選ぶ場合は TVTest 側のデインターレースを有効にしてください。
+
           Notice:
           - Experimental build (use at your own risk / 自己責任でご利用ください).
           - Binaries are UNSIGNED (no Authenticode code signature).
           - Licensed under GNU GPL v2 (see LICENSE).
 
-          Recommended: DXVA2 copy-back + YADIF software deinterlacing (SWDeintMode=YADIF).
-          DXVA2 native may disable software deinterlacing and break BFRC behavior.
-
-          BFRC 併用時: インストーラ実行後は BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
-          再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
-
-          Install / Uninstall:
-          - 管理者として install.cmd を実行してください (Run install.cmd as Administrator).
+          Uninstall (zip):
           - アンインストールは uninstall.cmd を管理者として実行してください (Run uninstall.cmd as Administrator).
           EOF
 
@@ -349,16 +358,26 @@ jobs:
             - Only LAVVideo.ax is built by CI from the patched source.
             - The other 11 runtime files are taken unmodified from official LAVFilters 0.83.
 
+            Quick start:
+            - Installer (exe): 管理者として実行してインストールし、TVTest で "LAV Video Decoder" を選ぶだけです。
+              初回インストール時に推奨既定値（DXVA2 copy-back + YADIF ソフトウェアデインターレース）を書き込みます。
+              既存の LAV 設定は上書きしません。
+            - Zip: 管理者として install.cmd を実行し、TVTest で "LAV Video Decoder" を選びます。
+              zip では設定を書き込まないため、推奨設定にする場合は LAV Video Configuration で
+              Hardware Acceleration = DXVA2 copy-back、Software Deinterlacing = YADIF を選んでください。
+
+            Optional (BFRC):
+            - BFRC は任意です。使う場合のみ、インストーラ実行後に BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
+              再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
+
+            Advanced:
+            - DXVA2 native は GPU サーフェス上のソフトウェアデインターレースを無効化します。
+              選ぶ場合は TVTest 側のデインターレースを有効にしてください。
+
             Notice:
             - Experimental build (use at your own risk / 自己責任でご利用ください).
             - Binaries are UNSIGNED (no Authenticode code signature).
             - Licensed under GNU GPL v2 (see LICENSE).
-
-            Recommended: DXVA2 copy-back + YADIF software deinterlacing (SWDeintMode=YADIF).
-            DXVA2 native may disable software deinterlacing and break BFRC behavior.
-
-            BFRC 併用時: インストーラ実行後は BlueskyFRCUtil で「グローバルモードを有効にする」を再適用してください。
-            再適用したくない場合は zip を手動で差し替えてください（登録は維持されます）。
 
             Contents: x86 / x64 zip (16 files each: 12 runtime files + LICENSE + README-tvtest-seek-fix.txt + install.cmd + uninstall.cmd) + Inno Setup installer (exe)
           files: |

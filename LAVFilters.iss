@@ -130,6 +130,12 @@ Root: HKCU; Subkey: Software\LAV\Splitter\Formats; Flags: uninsdeletekey; Compon
 Root: HKCU; Subkey: Software\LAV\Video;            Flags: uninsdeletekey; Components: lavvideo32 lavvideo64
 Root: HKCU; Subkey: Software\LAV\Video\Formats;    Flags: uninsdeletekey; Components: lavvideo32 lavvideo64
 Root: HKCU; Subkey: Software\LAV\Video\Output;     Flags: uninsdeletekey; Components: lavvideo32 lavvideo64
+Root: HKCU; Subkey: Software\LAV\Video\HWAccel;    Flags: uninsdeletekey; Components: lavvideo32 lavvideo64
+
+; tvtest-seek-fix: recommended defaults on first install (DXVA2 copy-back + YADIF)
+; createvalueifdoesntexist keeps existing user settings untouched
+Root: HKCU; Subkey: Software\LAV\Video\HWAccel; ValueType: dword; ValueName: HWAccel; ValueData: 3; Flags: createvalueifdoesntexist; Components: lavvideo32 lavvideo64
+Root: HKCU; Subkey: Software\LAV\Video; ValueType: dword; ValueName: SWDeintMode; ValueData: 1; Flags: createvalueifdoesntexist; Components: lavvideo32 lavvideo64
 
 [Run]
 Description: "Open LAV Splitter Configuration"; Filename: rundll32.exe; Parameters: """{app}\x86\LAVSplitter.ax"",OpenConfiguration"; WorkingDir: {app}\x86; Components: lavsplitter32; Flags: postinstall nowait unchecked
