@@ -69,11 +69,13 @@ jobs:
         with:
           msystem: ${{ matrix.msys2_system }}
           update: true
+          # libatomic: gcc 16.2.0-9 で libatomic.a が gcc 本体から分離された（thirdparty の gnutls.pc が -latomic を要求する）
           install: >-
             make diffutils pkg-config nasm
             ${{ matrix.mingw_pkg_prefix }}-toolchain
             ${{ matrix.mingw_pkg_prefix }}-binutils
             ${{ matrix.mingw_pkg_prefix }}-bzip2
+            ${{ matrix.mingw_pkg_prefix }}-libatomic
       - name: Create x64 mingw-w64 tool aliases
         if: matrix.arch == 'x64'
         shell: msys2 {0}
